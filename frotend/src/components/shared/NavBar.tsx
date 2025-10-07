@@ -1,6 +1,6 @@
 import { Link, useNavigate, useLocation, NavLink } from "react-router-dom";
 import { Button } from "../ui/button";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import {
   MdHome,
   MdHotel,
@@ -13,12 +13,34 @@ import { IHomeLink } from "@/types";
 import { homeLinks } from "@/constants";
 import { SignOutAccount } from "@/lib/appwrite/api";
 import { useToast } from "@/hooks/use-toast";
+import { Sun, Moon } from "lucide-react";
+import { useUserContext } from "@/context/AuthContext";
 
 const Navbar = () => {
   const [menuOpen, setMenuOpen] = useState(false);
   const navigate = useNavigate();
   const location = useLocation();
   const { toast } = useToast();
+  const { user } = useUserContext();
+  const [isDarkMode, setIsDarkMode] = useState(false);
+
+  useEffect(() => {
+    try {
+      const savedTheme = localStorage.getItem("theme");
+      const prefersDark =
+        window.matchMedia &&
+        window.matchMedia("(prefers-color-scheme: dark)").matches;
+      const shouldUseDark = savedTheme
+        ? savedTheme === "dark"
+        : prefersDark;
+      setIsDarkMode(shouldUseDark);
+      const root = document.documentElement;
+      if (shouldUseDark) root.classList.add("dark");
+      else root.classList.remove("dark");
+    } catch (_) {
+      // no-op
+    }
+  }, []);
 
   const signOut = async () => {
     try {
@@ -51,6 +73,21 @@ const Navbar = () => {
     setMenuOpen((prev) => !prev);
   };
 
+  const toggleTheme = () => {
+    setIsDarkMode((previousIsDark) => {
+      const nextIsDark = !previousIsDark;
+      const root = document.documentElement;
+      if (nextIsDark) {
+        root.classList.add("dark");
+        localStorage.setItem("theme", "dark");
+      } else {
+        root.classList.remove("dark");
+        localStorage.setItem("theme", "light");
+      }
+      return nextIsDark;
+    });
+  };
+
   return (
     <>
       {/* Navbar for large screens */}
@@ -81,7 +118,34 @@ const Navbar = () => {
             />
           </div>
 
-          <div className="ml-auto">
+          <div className="ml-auto flex items-center gap-4">
+            <button
+              onClick={toggleTheme}
+              className="p-2 rounded-lg hover:bg-dark-4 transition-colors"
+              aria-label="Toggle theme"
+            >
+              {isDarkMode ? <Sun size={20} /> : <Moon size={20} />}
+            </button>
+
+            <div className="hidden sm:flex items-center gap-3">
+              <img
+                src={
+                  user.image_url ||
+                  `https://ui-avatars.com/api/?name=${encodeURIComponent(
+                    user.name || "User"
+                  )}&background=0D8ABC&color=fff`
+                }
+                alt="profile"
+                className="w-9 h-9 rounded-full object-cover"
+              />
+              <div className="flex flex-col text-sm">
+                <span className="font-medium text-white">
+                  {user.name || "Guest User"}
+                </span>
+                <span className="text-light-3">{user.email || ""}</span>
+              </div>
+            </div>
+
             <Button
               variant="ghost"
               className="shad-button_ghost"
